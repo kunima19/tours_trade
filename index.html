@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>ツアマス カード交換募集</title>
+  <link href="https://fonts.googleapis.com/css?family=Caveat&display=swap" rel="stylesheet">
+
+
+  <style>
+    body {
+      background: #fcfbf8;
+      color: #f2f2f2;
+      font-family: system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* ===== ヘッダー ===== */
+
+    .header-title {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 36px;
+        font-family: 'Caveat', cursive;
+        letter-spacing: 0.08em;
+        color: #ffffff;
+        text-shadow: 0 2px 8px rgba(0,0,0,0.35);
+        pointer-events: none;
+    }
+
+    .page-header {
+      width: 100%;
+      height: 115px;
+      background:
+        linear-gradient(
+          135deg,
+          rgba(68,68,68,1),
+          rgba(68,68,68,1)
+        );
+      display: flex;
+      align-items: center;
+    }
+
+    .header-inner {
+        position: relative;
+        width: 100%;
+        max-width: 1200px;
+        margin: 0 auto;
+        height: 100%;
+    }
+
+    /* ===== メイン ===== */
+
+    main {
+      padding: 24px;
+    }
+
+    .uploader-wrapper {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    .uploader {
+      width: 360px;
+      height: 160px;
+      border: 2px dashed #7f8aa3;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(255,255,255,0.03);
+    }
+
+    .hint {
+      font-size: 14px;
+      color: #444444;
+      line-height: 1.5;
+    }
+
+    .board {
+      display: flex;
+      gap: 0;
+      justify-content: center;
+    }
+
+    .column {
+      width: 600px;
+      min-height: 420px;
+      border: 2px dashed #6c7690;
+      border-radius: 14px;
+      padding: 12px;
+      box-sizing: border-box;
+      background: rgba(255,255,255,0.02);
+      margin:0 15px;
+    }
+
+    .column h2 {
+      text-align: center;
+      margin: 6px 0 12px;
+      font-size: 20px;
+      color: #444444;
+    }
+
+    .dropzone {
+      min-height: 360px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .card {
+      overflow: hidden;
+      background:none;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .card img {
+      width: 100%;
+      display: block;
+    }
+
+    .card.dragging {
+      opacity: 0.5;
+    }
+
+    #exportArea {
+        padding: 24px;
+        box-sizing: border-box;
+        background: #fcfbf8;
+    }
+
+    .note {
+      width: 100%;
+      margin-top: 18px;
+      padding-top: 10px;
+      padding-left: 20px;
+      text-align: left;
+      font-size: 12px;
+      color: #555;
+      border-top: 1px dashed #6c7690;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ===== ヘッダー ===== -->
+  <header class="page-header">
+    <div class="header-inner">
+      <div class="header-title">
+        THEiDOLM@STER TOURS TRADE
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== メイン機能 ===== -->
+  <main>
+
+    <div class="uploader-wrapper">
+      <div class="uploader" id="upload">
+        <div class="hint">
+          ドラッグ＆ドロップ or クリックで画像を選択
+        </div>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" multiple hidden />
+    </div>
+
+    <div id="exportArea">
+
+        <div class="board">
+            <div class="column">
+                <h2>譲るカード</h2>
+                <div class="dropzone" id="give"></div>
+            </div>
+
+            <div class="column">
+                <h2>欲しいカード</h2>
+                <div class="dropzone" id="want"></div>
+            </div>
+        </div>
+
+        <div class="note">
+            ※1 SSR,SR,CO,CPなど種類及び枚数が多い場合があるため画像を使用しています。<br>
+            ※2 枚数での交換ではなく同程度の価値での交換になります。そのため、1:2などの「1:複数 (複数:1)」の交換になる場合があります。<br>
+            ※3 提案いただいた際にはID付きで現物の写真をお送り致します。(もし可能でしたら現物の写真を相互確認の上でお取引できると助かります。)
+        </div>
+    </div>
+
+    <button id="exportBtn" style="
+        display: block;
+        margin: 20px auto 0;
+        padding: 10px 18px;
+        font-size: 14px;
+        border-radius: 10px;
+        border: 1px solid #444;
+        cursor: pointer;
+    ">
+        画像として保存 (png形式)
+</button>
+
+  </main>
+
+  <script>
+    const upload = document.getElementById('upload');
+    const fileInput = document.getElementById('fileInput');
+    const zones = document.querySelectorAll('.dropzone');
+
+    upload.addEventListener('click', () => fileInput.click());
+
+    upload.addEventListener('dragover', e => e.preventDefault());
+    upload.addEventListener('drop', e => {
+      e.preventDefault();
+      handleFiles(e.dataTransfer.files);
+    });
+
+    fileInput.addEventListener('change', () => {
+      handleFiles(fileInput.files);
+      fileInput.value = '';
+    });
+
+    function handleFiles(files) {
+      [...files].forEach(file => {
+        if (!file.type.startsWith('image/')) return;
+
+        const isGive = confirm(
+          'このカードはどちらですか？\n\nOK：譲るカード\nキャンセル：欲しいカード'
+        );
+
+        const targetId = isGive ? 'give' : 'want';
+
+        const reader = new FileReader();
+        reader.onload = e => {
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.draggable = true;
+
+          const img = document.createElement('img');
+          img.src = e.target.result;
+          card.appendChild(img);
+
+          document.getElementById(targetId).appendChild(card);
+          enableDrag(card);
+          enableLongPressDelete(card);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function enableDrag(card) {
+      card.addEventListener('dragstart', e => {
+        e.dataTransfer.setData('text/plain', '');
+        card.classList.add('dragging');
+      });
+
+      card.addEventListener('dragend', () => {
+        card.classList.remove('dragging');
+      });
+    }
+
+    function enableLongPressDelete(card) {
+      let pressTimer = null;
+      let isDragging = false;
+
+      card.addEventListener('dragstart', () => {
+        isDragging = true;
+        clearTimeout(pressTimer);
+      });
+
+      card.addEventListener('pointerdown', () => {
+        isDragging = false;
+        pressTimer = setTimeout(() => {
+          if (isDragging) return;
+          if (confirm('このカードを削除しますか？')) {
+            card.remove();
+          }
+        }, 700);
+      });
+
+      card.addEventListener('pointerup', () => clearTimeout(pressTimer));
+      card.addEventListener('pointerleave', () => clearTimeout(pressTimer));
+    }
+
+    zones.forEach(zone => {
+      zone.addEventListener('dragover', e => e.preventDefault());
+      zone.addEventListener('drop', e => {
+        e.preventDefault();
+        const dragging = document.querySelector('.dragging');
+        if (dragging) zone.appendChild(dragging);
+      });
+    });
+
+    // ===== 画像出力 =====
+    const exportBtn = document.getElementById('exportBtn');
+    const exportArea = document.getElementById('exportArea');
+
+    exportBtn.addEventListener('click', async () => {
+        const canvas = await html2canvas(exportArea, {
+            backgroundColor: '#c7c5bb',
+            scale: 2
+        });
+
+        const link = document.createElement('a');
+        link.href = canvas.toDataURL('image/png');
+        link.download = 'ツアマス カード交換画像.png';
+        link.click();
+    });
+
+  </script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+</body>
+</html>
